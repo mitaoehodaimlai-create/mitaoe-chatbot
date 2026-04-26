@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MITAOE Chatbot Analytics</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--primary:#1a3c6e;--accent:#e8720c;--bg:#f0f4f8;--white:#fff;--border:#d1dce8;--text:#1a2332;--text-light:#5a6a7e}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+    header{background:linear-gradient(135deg,var(--primary),#0f2347);color:white;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
+    header h1{font-size:1.4rem;font-weight:700}
+    header a{color:rgba(255,255,255,0.8);text-decoration:none;font-size:0.85rem;border:1px solid rgba(255,255,255,0.3);padding:6px 14px;border-radius:20px}
+    header a:hover{background:rgba(255,255,255,0.1)}
+
+    .container{max-width:1100px;margin:32px auto;padding:0 20px}
+
+    .period-tabs{display:flex;gap:8px;margin-bottom:24px}
+    .tab{padding:6px 16px;border:1.5px solid var(--border);background:white;border-radius:20px;cursor:pointer;font-size:0.83rem;font-weight:500;color:var(--text-light);transition:all .2s}
+    .tab.active{background:var(--primary);border-color:var(--primary);color:white}
+
+    .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+    .kpi{background:white;border-radius:14px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border-left:4px solid var(--primary)}
+    .kpi-val{font-size:2rem;font-weight:700;color:var(--primary)}
+    .kpi-label{font-size:0.8rem;color:var(--text-light);margin-top:4px}
+
+    .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+    .chart-card{background:white;border-radius:14px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+    .chart-card h3{font-size:0.95rem;font-weight:600;margin-bottom:16px;color:var(--text)}
+    .chart-wrap{position:relative;height:240px}
+
+    .table-card{background:white;border-radius:14px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+    .table-card h3{font-size:0.95rem;font-weight:600;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;font-size:0.85rem}
+    th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+    th{color:var(--text-light);font-weight:500;font-size:0.78rem;text-transform:uppercase;letter-spacing:.05em}
+    tr:last-child td{border-bottom:none}
+    .cat-pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:0.75rem;font-weight:600}
+
+    .loading{text-align:center;padding:60px;color:var(--text-light)}
+    @media(max-width:700px){.charts-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>📊 MITAOE Chatbot Analytics</h1>
+  <a href="/static/chatbot.html">← Back to Chatbot</a>
+</header>
+
+<div class="container">
+  <div class="period-tabs">
+    <button class="tab active" onclick="loadData(7,this)">7 Days</button>
+    <button class="tab" onclick="loadData(30,this)">30 Days</button>
+    <button class="tab" onclick="loadData(90,this)">90 Days</button>
+  </div>
+
+  <div id="content"><div class="loading">Loading analytics...</div></div>
+</div>
+
+<script>
+const CAT_COLORS = {
+  admission:'#1a3c6e', existing_student:'#2558a8', parent:'#e8720c',
+  career:'#f59b44', syllabus:'#22c55e', fees:'#a855f7', general:'#64748b'
+};
+const CAT_LABELS = {
+  admission:'Admissions', existing_student:'Current Students', parent:'Parents',
+  career:'Career & Placement', syllabus:'Academics', fees:'Fees & Finance', general:'General'
+};
+
+let charts = {};
+
+async function loadData(days, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.getElementById('content').innerHTML = '<div class="loading">Loading...</div>';
+
+  try {
+    const res = await fetch(`/api/analytics?days=${days}`);
+    const data = await res.json();
+    render(data);
+  } catch(e) {
+    document.getElementById('content').innerHTML = '<div class="loading">⚠️ Could not load analytics.</div>';
+  }
+}
+
+function render(data) {
+  const s = data.summary || {};
+  const cb = data.category_breakdown || [];
+  const dt = data.daily_trend || [];
+  const fb = data.feedback || {};
+  const rc = data.recent_conversations || [];
+
+  // Destroy old charts
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  document.getElementById('content').innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-val">${s.total_conversations || 0}</div><div class="kpi-label">Total Conversations</div></div>
+      <div class="kpi"><div class="kpi-val">${s.unique_sessions || 0}</div><div class="kpi-label">Unique Sessions</div></div>
+      <div class="kpi"><div class="kpi-val">${Math.round(s.avg_response_time || 0)}ms</div><div class="kpi-label">Avg Response Time</div></div>
+      <div class="kpi"><div class="kpi-val">${fb.avg_rating ? fb.avg_rating.toFixed(1) + '/5' : 'N/A'}</div><div class="kpi-label">Avg Satisfaction (${fb.total_feedback || 0} ratings)</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Query Categories</h3>
+        <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Daily Conversations</h3>
+        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <h3>Recent Conversations (Last 20)</h3>
+      <table>
+        <thead><tr><th>Query</th><th>Category</th><th>When</th></tr></thead>
+        <tbody>
+          ${rc.map(r => `
+            <tr>
+              <td style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(r.user_message)}</td>
+              <td><span class="cat-pill" style="background:${CAT_COLORS[r.category]||'#64748b'}20;color:${CAT_COLORS[r.category]||'#64748b'}">${CAT_LABELS[r.category]||r.category}</span></td>
+              <td style="white-space:nowrap;color:var(--text-light)">${fmtDate(r.timestamp)}</td>
+            </tr>
+          `).join('')}
+          ${rc.length === 0 ? '<tr><td colspan="3" style="text-align:center;color:var(--text-light);padding:24px">No conversations yet</td></tr>' : ''}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  // Pie chart - categories
+  const cats = cb.filter(c => c.count > 0);
+  if (cats.length > 0) {
+    charts.cat = new Chart(document.getElementById('catChart'), {
+      type: 'doughnut',
+      data: {
+        labels: cats.map(c => CAT_LABELS[c.category] || c.category),
+        datasets: [{ data: cats.map(c => c.count), backgroundColor: cats.map(c => CAT_COLORS[c.category] || '#64748b'), borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { size: 11 }, boxWidth: 12, padding: 12 } } } }
+    });
+  }
+
+  // Line chart - daily trend
+  if (dt.length > 0) {
+    charts.trend = new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: {
+        labels: dt.map(d => d.date.slice(5)),
+        datasets: [{ label: 'Conversations', data: dt.map(d => d.count), borderColor: '#1a3c6e', backgroundColor: 'rgba(26,60,110,0.1)', fill: true, tension: 0.4, pointRadius: 3 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { maxTicksLimit: 8 } } } }
+    });
+  }
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short' }) + ' ' + d.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+}
+
+function escHtml(t) {
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+loadData(7, document.querySelector('.tab'));
+</script>
+</body>
+</html>

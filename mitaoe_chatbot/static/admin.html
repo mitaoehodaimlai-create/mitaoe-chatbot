@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MITAOE Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--primary:#1a3c6e;--accent:#e8720c;--red:#ef4444;--yellow:#f59e0b;--green:#22c55e;--bg:#f0f4f8;--white:#fff;--border:#d1dce8;--text:#1a2332;--light:#5a6a7e}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+    /* ── Header ── */
+    header{background:linear-gradient(135deg,var(--primary),#0f2347);color:white;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .header-left{display:flex;align-items:center;gap:12px}
+    .header-left h1{font-size:1.2rem;font-weight:700}
+    .badge{background:var(--red);color:white;border-radius:50px;padding:2px 10px;font-size:0.75rem;font-weight:700;min-width:24px;text-align:center}
+    .badge.yellow{background:var(--yellow)}
+    .badge.green{background:var(--green)}
+    .badge.hidden{display:none}
+    .header-links a{color:rgba(255,255,255,.8);text-decoration:none;font-size:.82rem;border:1px solid rgba(255,255,255,.3);padding:5px 12px;border-radius:20px;margin-left:8px}
+    .header-links a:hover{background:rgba(255,255,255,.1)}
+
+    /* ── Layout ── */
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:0;min-height:calc(100vh - 58px)}
+
+    /* ── Sidebar ── */
+    .sidebar{background:white;border-right:1px solid var(--border);display:flex;flex-direction:column}
+    .sidebar-header{padding:16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .sidebar-header h2{font-size:.9rem;font-weight:600}
+    .filter-tabs{display:flex;gap:4px}
+    .ftab{padding:4px 10px;border:1px solid var(--border);background:white;border-radius:20px;cursor:pointer;font-size:.75rem;font-weight:500;color:var(--light);transition:all .2s}
+    .ftab.active{background:var(--primary);border-color:var(--primary);color:white}
+    .alert-list{flex:1;overflow-y:auto}
+    .alert-item{padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;position:relative}
+    .alert-item:hover{background:#f8fafc}
+    .alert-item.selected{background:#eef3fb;border-left:3px solid var(--primary)}
+    .alert-item .ai-type{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+    .alert-item .ai-type.high{color:var(--red)}
+    .alert-item .ai-type.medium{color:var(--yellow)}
+    .alert-item .ai-type.low{color:var(--light)}
+    .alert-item .ai-msg{font-size:.82rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+    .alert-item .ai-meta{font-size:.72rem;color:var(--light);margin-top:3px}
+    .pri-dot{width:8px;height:8px;border-radius:50%;position:absolute;right:12px;top:16px}
+    .pri-dot.high{background:var(--red)}
+    .pri-dot.medium{background:var(--yellow)}
+    .empty-list{padding:40px 16px;text-align:center;color:var(--light);font-size:.85rem}
+
+    /* ── Main panel ── */
+    .main{padding:24px;overflow-y:auto}
+    .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--light);text-align:center;gap:12px}
+    .placeholder .icon{font-size:3rem}
+
+    /* ── Alert detail card ── */
+    .detail-card{background:white;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow:hidden}
+    .detail-header{background:var(--primary);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+    .detail-header h3{font-size:1rem;font-weight:600}
+    .detail-body{padding:20px}
+    .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+    .meta-item{background:#f8fafc;border-radius:8px;padding:10px 14px}
+    .meta-item .label{font-size:.72rem;color:var(--light);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+    .meta-item .value{font-size:.88rem;font-weight:500}
+    .conv-section{margin-bottom:20px}
+    .conv-section h4{font-size:.85rem;font-weight:600;color:var(--primary);margin-bottom:10px}
+    .bubble-user,.bubble-bot{border-radius:10px;padding:12px 14px;font-size:.88rem;line-height:1.6;margin-bottom:8px}
+    .bubble-user{background:#1a3c6e;color:white}
+    .bubble-bot{background:#f0f4f8;border:1px solid var(--border)}
+    .label-tag{font-size:.7rem;font-weight:600;opacity:.7;display:block;margin-bottom:4px}
+    .reply-section h4{font-size:.85rem;font-weight:600;color:var(--primary);margin-bottom:10px}
+    textarea.reply-box{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:12px;font-family:inherit;font-size:.88rem;resize:vertical;min-height:100px;transition:border-color .2s}
+    textarea.reply-box:focus{outline:none;border-color:var(--primary)}
+    .action-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+    .btn{padding:9px 20px;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:.85rem;transition:all .2s}
+    .btn-primary{background:var(--primary);color:white}
+    .btn-primary:hover{background:#2558a8}
+    .btn-success{background:var(--green);color:white}
+    .btn-success:hover{background:#16a34a}
+    .btn-outline{background:white;color:var(--text);border:1.5px solid var(--border)}
+    .btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+    .resolved-banner{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;font-size:.85rem;color:#166534;margin-bottom:16px}
+
+    /* ── Counts bar ── */
+    .counts-bar{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+    .count-card{background:white;border-radius:10px;padding:12px 18px;flex:1;min-width:120px;box-shadow:0 1px 4px rgba(0,0,0,.05);display:flex;align-items:center;gap:10px}
+    .count-icon{font-size:1.4rem}
+    .count-val{font-size:1.3rem;font-weight:700}
+    .count-lbl{font-size:.72rem;color:var(--light)}
+
+    /* ── Auto-refresh badge ── */
+    .refresh-badge{font-size:.72rem;background:rgba(255,255,255,.15);color:white;padding:3px 10px;border-radius:20px;cursor:pointer}
+    .refresh-badge:hover{background:rgba(255,255,255,.25)}
+
+    @media(max-width:700px){.layout{grid-template-columns:1fr}.sidebar{max-height:300px}.meta-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <h1>🛡️ MITAOE Admin Panel</h1>
+    <span class="badge" id="highBadge" style="display:none">0</span>
+    <span class="badge yellow" id="medBadge" style="display:none">0</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="refresh-badge" onclick="loadAlerts(); loadCounts()">🔄 Refresh</span>
+    <div class="header-links">
+      <a href="/static/chatbot.html">💬 Chatbot</a>
+      <a href="/static/analytics.html">📊 Analytics</a>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>Alerts</h2>
+      <div class="filter-tabs">
+        <button class="ftab active" onclick="filterAlerts('open',this)">Open</button>
+        <button class="ftab" onclick="filterAlerts('resolved',this)">Resolved</button>
+      </div>
+    </div>
+    <div class="alert-list" id="alertList">
+      <div class="empty-list">Loading alerts…</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main" id="mainPanel">
+    <!-- Counts bar -->
+    <div class="counts-bar" id="countsBar"></div>
+
+    <div class="placeholder" id="placeholder">
+      <div class="icon">🔔</div>
+      <p><strong>Select an alert</strong> to review and respond</p>
+      <p style="font-size:.82rem">Alerts are created when the chatbot detects escalation<br>requests, low-confidence answers, or poor ratings.</p>
+    </div>
+    <div id="detailView" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let currentStatus = 'open';
+let currentAlertId = null;
+let alerts = [];
+
+// ── Alert type display ─────────────────────────────────────────────────────
+const TYPE_LABELS = {
+  escalation_request: '🚨 Escalation Request',
+  low_confidence:     '⚠️ Low Confidence',
+  poor_feedback:      '👎 Poor Feedback',
+};
+const TYPE_PRIORITY_CLASS = {
+  escalation_request: 'high',
+  low_confidence:     'medium',
+  poor_feedback:      'medium',
+};
+
+// ── Load counts bar ────────────────────────────────────────────────────────
+async function loadCounts() {
+  try {
+    const r = await fetch(`${API}/api/admin/alerts/counts`);
+    const d = await r.json();
+    const bar = document.getElementById('countsBar');
+    bar.innerHTML = `
+      <div class="count-card"><span class="count-icon">🔴</span>
+        <div><div class="count-val">${d.high_count||0}</div><div class="count-lbl">High Priority</div></div></div>
+      <div class="count-card"><span class="count-icon">🟡</span>
+        <div><div class="count-val">${d.medium_count||0}</div><div class="count-lbl">Medium Priority</div></div></div>
+      <div class="count-card"><span class="count-icon">📋</span>
+        <div><div class="count-val">${d.open_count||0}</div><div class="count-lbl">Open Alerts</div></div></div>
+      <div class="count-card"><span class="count-icon">✅</span>
+        <div><div class="count-val">${d.resolved_count||0}</div><div class="count-lbl">Resolved</div></div></div>
+    `;
+    const hb = document.getElementById('highBadge');
+    const mb = document.getElementById('medBadge');
+    if (d.high_count > 0) { hb.textContent = d.high_count; hb.style.display=''; }
+    else hb.style.display='none';
+    if (d.medium_count > 0) { mb.textContent = d.medium_count; mb.style.display=''; }
+    else mb.style.display='none';
+  } catch(e) {}
+}
+
+// ── Load alert list ────────────────────────────────────────────────────────
+async function loadAlerts() {
+  try {
+    const r  = await fetch(`${API}/api/admin/alerts?status=${currentStatus}&limit=100`);
+    const d  = await r.json();
+    alerts   = d.alerts || [];
+    renderList();
+  } catch(e) {
+    document.getElementById('alertList').innerHTML = '<div class="empty-list">⚠️ Failed to load alerts</div>';
+  }
+}
+
+function renderList() {
+  const el = document.getElementById('alertList');
+  if (!alerts.length) {
+    el.innerHTML = `<div class="empty-list">${currentStatus === 'open' ? '✅ No open alerts' : '📭 No resolved alerts'}</div>`;
+    return;
+  }
+  el.innerHTML = alerts.map(a => {
+    const pc = a.priority || TYPE_PRIORITY_CLASS[a.alert_type] || 'medium';
+    const lbl = TYPE_LABELS[a.alert_type] || a.alert_type;
+    const when = fmtDate(a.created_at);
+    const msg  = a.user_message || `Rating: ${a.rating}/5`;
+    return `
+      <div class="alert-item ${a.id===currentAlertId?'selected':''}" onclick="selectAlert(${a.id})">
+        <div class="pri-dot ${pc}"></div>
+        <div class="ai-type ${pc}">${lbl}</div>
+        <div class="ai-msg">${esc(msg)}</div>
+        <div class="ai-meta">${a.category||'–'} · ${when}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Select alert ───────────────────────────────────────────────────────────
+function selectAlert(id) {
+  currentAlertId = id;
+  renderList(); // re-highlight
+  const a = alerts.find(x => x.id === id);
+  if (!a) return;
+  showDetail(a);
+}
+
+function showDetail(a) {
+  document.getElementById('placeholder').style.display = 'none';
+  const dv = document.getElementById('detailView');
+  dv.style.display = 'block';
+  const pc  = a.priority || TYPE_PRIORITY_CLASS[a.alert_type] || 'medium';
+  const lbl = TYPE_LABELS[a.alert_type] || a.alert_type;
+  const pcColor = {high:'#ef4444',medium:'#f59e0b',low:'#64748b'}[pc]||'#64748b';
+
+  const resolvedBanner = a.status === 'resolved' ? `
+    <div class="resolved-banner">
+      ✅ <strong>Resolved</strong> — ${fmtDate(a.resolved_at)}
+      ${a.admin_reply ? `<br><em>Admin reply: ${esc(a.admin_reply)}</em>` : ''}
+    </div>` : '';
+
+  dv.innerHTML = `
+    <div class="detail-card">
+      <div class="detail-header">
+        <h3>${lbl}</h3>
+        <span style="background:${pcColor};padding:3px 12px;border-radius:20px;font-size:.75rem;font-weight:700">${pc.toUpperCase()}</span>
+      </div>
+      <div class="detail-body">
+        ${resolvedBanner}
+        <div class="meta-grid">
+          <div class="meta-item"><div class="label">Session ID</div><div class="value" style="font-family:monospace;font-size:.78rem">${a.session_id}</div></div>
+          <div class="meta-item"><div class="label">Category</div><div class="value">${a.category||'–'}</div></div>
+          <div class="meta-item"><div class="label">Confidence</div><div class="value">${a.confidence!=null?Math.round(a.confidence*100)+'%':'–'}</div></div>
+          <div class="meta-item"><div class="label">Triggered At</div><div class="value">${fmtDate(a.created_at)}</div></div>
+          ${a.rating ? `<div class="meta-item"><div class="label">User Rating</div><div class="value">⭐ ${a.rating}/5</div></div>` : ''}
+        </div>
+
+        ${a.note ? `<div style="background:#fff8e6;border:1px solid #fde68a;border-radius:8px;padding:12px;margin-bottom:16px;font-size:.85rem">📌 ${esc(a.note)}</div>` : ''}
+
+        ${a.user_message ? `
+        <div class="conv-section">
+          <h4>Conversation</h4>
+          <div class="bubble-user"><span class="label-tag">User said:</span>${esc(a.user_message)}</div>
+          ${a.bot_response ? `<div class="bubble-bot"><span class="label-tag">Bot responded:</span>${esc(a.bot_response)}</div>` : ''}
+        </div>` : ''}
+
+        ${a.status === 'open' ? `
+        <div class="reply-section">
+          <h4>Admin Response / Note</h4>
+          <textarea class="reply-box" id="replyBox" placeholder="Type your manual response or note here…"></textarea>
+          <div class="action-row">
+            <button class="btn btn-success" onclick="resolveAlert(${a.id})">✅ Resolve Alert</button>
+            <button class="btn btn-primary" onclick="resolveWithReply(${a.id})">💬 Resolve with Reply</button>
+            <button class="btn btn-outline" onclick="viewHistory('${a.session_id}')">📋 Full History</button>
+          </div>
+        </div>` : `
+        <div class="action-row">
+          <button class="btn btn-outline" onclick="viewHistory('${a.session_id}')">📋 View Full History</button>
+        </div>`}
+      </div>
+    </div>
+  `;
+}
+
+// ── Actions ────────────────────────────────────────────────────────────────
+async function resolveAlert(id) {
+  await doResolve(id, null);
+}
+async function resolveWithReply(id) {
+  const reply = document.getElementById('replyBox').value.trim();
+  if (!reply) { alert('Please enter a reply or note before resolving.'); return; }
+  await doResolve(id, reply);
+}
+async function doResolve(id, reply) {
+  try {
+    await fetch(`${API}/api/admin/alerts/${id}/resolve`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ admin_reply: reply })
+    });
+    await loadAlerts();
+    await loadCounts();
+    currentAlertId = null;
+    document.getElementById('detailView').style.display = 'none';
+    document.getElementById('placeholder').style.display = 'flex';
+  } catch(e) { alert('Failed to resolve alert'); }
+}
+
+async function viewHistory(sessionId) {
+  try {
+    const r = await fetch(`${API}/api/history/${sessionId}`);
+    const d = await r.json();
+    const convs = d.conversations || [];
+    const html  = convs.map(c => `
+      <div style="margin-bottom:12px">
+        <div class="bubble-user"><span class="label-tag">User (${fmtDate(c.timestamp)}):</span>${esc(c.user_message)}</div>
+        <div class="bubble-bot"><span class="label-tag">Bot [${c.category}]:</span>${esc(c.bot_response)}</div>
+      </div>
+    `).join('');
+    const w = window.open('','_blank','width=700,height=600');
+    w.document.write(`<html><head><title>Session History</title>
+      <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet"/>
+      <style>body{font-family:Inter,sans-serif;padding:24px;background:#f0f4f8;max-width:660px;margin:auto}
+      .bubble-user{background:#1a3c6e;color:white;border-radius:8px;padding:10px 14px;margin-bottom:6px;font-size:.85rem}
+      .bubble-bot{background:white;border:1px solid #d1dce8;border-radius:8px;padding:10px 14px;margin-bottom:6px;font-size:.85rem}
+      .label-tag{font-size:.7rem;opacity:.7;display:block;margin-bottom:3px}</style>
+      </head><body><h2 style="margin-bottom:16px;color:#1a3c6e">Session: ${sessionId}</h2>${html || '<p>No conversations found</p>'}</body></html>`);
+  } catch(e) { alert('Could not load history'); }
+}
+
+// ── Filter ─────────────────────────────────────────────────────────────────
+function filterAlerts(status, btn) {
+  currentStatus = status;
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  loadAlerts();
+}
+
+// ── Util ───────────────────────────────────────────────────────────────────
+function fmtDate(iso) {
+  if (!iso) return '–';
+  return new Date(iso).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function esc(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+// ── Init + auto-refresh every 60s ──────────────────────────────────────────
+loadCounts();
+loadAlerts();
+setInterval(() => { loadCounts(); loadAlerts(); }, 60_000);
+</script>
+</body>
+</html>

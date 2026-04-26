@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MITAOE Smart Assistant</title>
+  <link rel="stylesheet" href="/static/chatbot.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── Hero Section ─────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="hero-content">
+    <div class="hero-logo">
+      <div class="logo-icon">M</div>
+      <div>
+        <h1>MITAOE Smart Assistant</h1>
+        <p>MIT Academy of Engineering, Pune</p>
+      </div>
+    </div>
+    <p class="hero-tagline">Your intelligent guide for admissions, academics, placements & more</p>
+    <div class="category-pills">
+      <button class="pill" onclick="quickAsk('How do I apply for admission?')">🎓 Admissions</button>
+      <button class="pill" onclick="quickAsk('What are the fees for B.Tech?')">💰 Fees</button>
+      <button class="pill" onclick="quickAsk('Tell me about campus placements')">💼 Career</button>
+      <button class="pill" onclick="quickAsk('What subjects are in Computer Engineering?')">📚 Syllabus</button>
+      <button class="pill" onclick="quickAsk('How can I check my attendance?')">🎒 Students</button>
+      <button class="pill" onclick="quickAsk('How can parents track their ward\'s progress?')">👨‍👩‍👧 Parents</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Chat Container ────────────────────────────────────────────────── -->
+<div class="chat-wrapper">
+  <div class="chat-container" id="chatContainer">
+
+    <!-- User Type Selector -->
+    <div class="user-type-bar">
+      <span>I am a:</span>
+      <button class="type-btn active" data-type="unknown" onclick="setUserType(this,'unknown')">Visitor</button>
+      <button class="type-btn" data-type="prospective" onclick="setUserType(this,'prospective')">Prospective Student</button>
+      <button class="type-btn" data-type="student" onclick="setUserType(this,'student')">Current Student</button>
+      <button class="type-btn" data-type="parent" onclick="setUserType(this,'parent')">Parent</button>
+    </div>
+
+    <!-- Messages Area -->
+    <div class="messages" id="messages">
+      <div class="message bot-message">
+        <div class="avatar bot-avatar">🤖</div>
+        <div class="bubble">
+          <p>👋 Welcome to <strong>MITAOE Smart Assistant!</strong></p>
+          <p>I'm here to help you with:</p>
+          <ul>
+            <li>🎓 <strong>Admissions</strong> — Process, eligibility, CAP rounds, documents</li>
+            <li>📚 <strong>Academics</strong> — Syllabus, exams, attendance, results</li>
+            <li>💰 <strong>Fees</strong> — Structure, payment, scholarships, education loans</li>
+            <li>💼 <strong>Career</strong> — Placements, companies, preparation tips</li>
+            <li>👨‍👩‍👧 <strong>Parents</strong> — Track ward's progress, fee status, PTM</li>
+            <li>🏫 <strong>General</strong> — About MITAOE, campus, departments, facilities</li>
+          </ul>
+          <p>Ask me anything! I'm powered by advanced AI to give you accurate, helpful answers.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing Indicator -->
+    <div class="typing-indicator" id="typingIndicator" style="display:none">
+      <div class="avatar bot-avatar">🤖</div>
+      <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea
+          id="userInput"
+          placeholder="Ask anything about MITAOE..."
+          rows="1"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div class="input-footer">
+        <span id="agentBadge" class="agent-badge hidden">🤖 General Assistant</span>
+        <span class="powered-by">Powered by Claude AI</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Quick Stats Bar ───────────────────────────────────────────────── -->
+<div class="stats-bar">
+  <div class="stat"><span class="stat-icon">⚡</span><span>Instant AI Responses</span></div>
+  <div class="stat"><span class="stat-icon">🔒</span><span>Secure & Confidential</span></div>
+  <div class="stat"><span class="stat-icon">🕐</span><span>24/7 Available</span></div>
+  <div class="stat"><span class="stat-icon">🎯</span><span>6 Specialized Agents</span></div>
+</div>
+
+<!-- ── Feedback Modal ────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="feedbackModal" style="display:none">
+  <div class="modal">
+    <h3>Rate this response</h3>
+    <div class="stars" id="starRating">
+      <span onclick="setRating(1)">⭐</span>
+      <span onclick="setRating(2)">⭐</span>
+      <span onclick="setRating(3)">⭐</span>
+      <span onclick="setRating(4)">⭐</span>
+      <span onclick="setRating(5)">⭐</span>
+    </div>
+    <textarea id="feedbackComment" placeholder="Optional: Any comments?" rows="3"></textarea>
+    <div class="modal-actions">
+      <button onclick="submitFeedback()">Submit</button>
+      <button class="cancel" onclick="closeFeedback()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/chatbot.js"></script>
+</body>
+</html>

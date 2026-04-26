@@ -1,0 +1,3 @@
+# Netlify Proxy — forwards all API calls to the Python backend on Replit
+# Replace REPLIT_URL with your actual Replit URL (e.g. mitaoe-chatbot.username.repl.co)
+/api/*  https://REPLIT_URL.repl.co/api/:splat  200

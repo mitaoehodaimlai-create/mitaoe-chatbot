@@ -1,0 +1,20 @@
+[build]
+  publish = "static"
+
+# Proxy all /api/* calls to the Replit backend
+# Replace REPLIT_URL below with your actual Replit URL after deploying backend
+[[redirects]]
+  from   = "/api/*"
+  to     = "https://REPLIT_URL.repl.co/api/:splat"
+  status = 200
+  force  = true
+
+  [redirects.headers]
+    X-Forwarded-For = "netlify-proxy"
+    Access-Control-Allow-Origin = "*"
+
+# Serve static files normally
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
